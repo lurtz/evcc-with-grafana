@@ -614,7 +614,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "(pvEnergy_value{id!~\".+\"} offset -1d - (pvEnergy_value{id!~\".+\"} offset 0d)) * 1000",
+                        "expr": "delta((pvEnergy_value{id!~\".+\"})[24h:$gridEnergyResolution] offset -1d) * 1000",
                         "format": "time_series",
                         "instant": false,
                         "interval": "",
@@ -638,7 +638,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "integrate(pvPower_value{id!~\".+\"}[$__interval] offset -1d) / $__interval * 24",
+                        "expr": "integrate((pvPower_value{id!~\".+\"})[24h:$gridEnergyResolution] offset -1d) / 3600",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "PV",
@@ -661,7 +661,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "integrate(homePower_value[24h] offset -1d) / 3600",
+                        "expr": "integrate((homePower_value)[24h:$gridEnergyResolution] offset -1d) / 3600",
                         "legendFormat": "Hausverbrauch",
                         "range": true
                       },
@@ -682,7 +682,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "integrate(chargePower_value[24h] offset -1d) / 3600",
+                        "expr": "integrate((chargePower_value)[24h:$gridEnergyResolution] offset -1d) / 3600",
                         "legendFormat": "{{loadpoint}}",
                         "range": true
                       },
@@ -703,7 +703,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max(0,-(integrate(gridPower_value[24h] offset -1d) / 3600 - ((gridEnergy_value offset -1d - (gridEnergy_value offset 0d)) * 1000)))",
+                        "expr": "-integrate((clamp_max(gridPower_value, 0))[24h:$gridEnergyResolution] offset -1d) / 3600",
                         "format": "time_series",
                         "legendFormat": "Einspeisung",
                         "range": true
@@ -725,7 +725,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "(gridEnergy_value offset -1d - (gridEnergy_value offset 0d)) * 1000",
+                        "expr": "integrate((clamp_min(gridPower_value, 0))[24h:$gridEnergyResolution] offset -1d) / 3600",
                         "legendFormat": "Bezug",
                         "range": true
                       },
@@ -746,7 +746,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "-(integrate(batteryPower_value{id!~\".+\"}[24h] offset -1d) / 3600 - ((batteryEnergy_value{id!~\".+\"} offset -1d - batteryEnergy_value{id!~\".+\"} offset 0d) * 1000))",
+                        "expr": "-integrate((clamp_max(batteryPower_value{id!~\".+\"}, 0))[24h:$gridEnergyResolution] offset -1d) / 3600",
                         "legendFormat": "Batterie laden",
                         "range": true
                       },
@@ -767,7 +767,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "(batteryEnergy_value{id!~\".+\"} offset -1d - batteryEnergy_value{id!~\".+\"} offset 0d) * 1000",
+                        "expr": "integrate((clamp_min(batteryPower_value{id!~\".+\"}, 0))[24h:$gridEnergyResolution] offset -1d) / 3600",
                         "format": "time_series",
                         "legendFormat": "Batterrie entladen",
                         "range": true
@@ -784,7 +784,7 @@
               "transformations": []
             }
           },
-          "description": "Zeigt für jeden Tag die produzierten und verbrauchten kWh an",
+          "description": "Zeigt für jeden Tag die produzierten und verbrauchten kWh an. Die Werte werden näherungsweise berechnet; bei längeren Zeiträumen sinkt die zeitliche Auflösung.",
           "id": 13,
           "links": [],
           "title": "Produzierte / Verbrauchte Energie",
@@ -2041,6 +2041,31 @@
       "to": "now"
     },
     "title": "Photovoltaik",
-    "variables": []
+    "variables": [
+      {
+        "kind": "IntervalVariable",
+        "spec": {
+          "name": "gridEnergyResolution",
+          "query": "3s",
+          "current": {
+            "text": "auto",
+            "value": "$__auto_interval_gridEnergyResolution"
+          },
+          "options": [
+            {
+              "text": "auto",
+              "value": "$__auto_interval_gridEnergyResolution",
+              "selected": true
+            }
+          ],
+          "auto": true,
+          "auto_min": "3s",
+          "auto_count": 40000,
+          "refresh": "onTimeRangeChanged",
+          "hide": "hideVariable",
+          "skipUrlSync": true
+        }
+      }
+    ]
   }
 }
